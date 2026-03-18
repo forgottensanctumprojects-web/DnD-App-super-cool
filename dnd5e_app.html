@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>D&D 5e Charakterbogen</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  /*
+    ════════════════════════════════════════════════════════════════
+    CSS – GESTALTUNG DER APP
+    ════════════════════════════════════════════════════════════════
+
+    CSS (Cascading Style Sheets) bestimmt, wie die App aussieht.
+    Farben, Abstände, Schriften, Animationen – alles hier.
+
+    WIE FUNKTIONIERT CSS?
+    ─────────────────────
+    - Ein "Selektor" (.klassenname, #id, element) bestimmt WELCHE Elemente
+    - Ein "Block" { } enthält die Eigenschaften: Wert; Paare
+    - Beispiel: .card { background: red; padding: 16px; }
+    ════════════════════════════════════════════════════════════════
+  */
+
+  /*
+    CSS-VARIABLEN (benutzerdefinierte Eigenschaften)
+    ──────────────────────────────────────────────────
+    Variablen beginnen mit "--" und werden in :root (dem ganzen Dokument) definiert.
+    Sie können überall mit var(--name) verwendet werden.
+    Vorteil: Farbe an einer Stelle ändern → überall aktualisiert!
+  */
+  :root {
+    /* Hintergrundfarben (von dunkel nach etwas heller) */
+    --bg: #0e0c0a;        /* Tiefstes Schwarz – Haupt-Hintergrund */
+    --surface: #1a1612;   /* Etwas heller – für Karten-Hintergrund */
+    --surface2: #221e19;  /* Noch heller – für eingebettete Elemente */
+    --surface3: #2c271f;  /* Hellste Oberfläche – für aktive Zustände */
+    --border: #3d3529;    /* Rahmenfarbe für alle Boxen */
+
+    /* Goldtöne – für Überschriften, aktive Elemente, Modifikatoren */
+    --gold: #c9922a;
+    --gold-light: #e8b84b;
+    --gold-dim: #7a5a1a;
+
+    /* Kampf-Farben */
+    --red: #c0392b;        /* Für HP, Schaden, Misserfolge */
+    --red-light: #e74c3c;
+    --green: #27ae60;      /* Für Heilung, Erfolge, Buffs */
+    --blue: #2980b9;       /* Für temporäre HP, Bewegung */
+    --purple: #8e44ad;     /* Für Zauber und Zauberplätze */
+
+    /* Textfarben (von hell nach fast unsichtbar) */
+    --text: #e8dcc8;       /* Normaler Text */
+    --text-dim: #9a8c78;   /* Abgedunkelter Text (z.B. Labels) */
+    --text-faint: #5a5040; /* Fast unsichtbarer Text (Platzhalter) */
+
+    /* Abrundungen für Ecken (border-radius) */
+    --radius: 12px;        /* Große Abrundung für Karten */
+    --radius-sm: 8px;      /* Kleine Abrundung für Eingabefelder */
+
+    /* Schatten für Tiefeneffekt */
+    --shadow: 0 4px 20px rgba(0,0,0,0.5);
+    /* Format: x-Versatz y-Versatz Unschärfe Farbe(mit Transparenz) */
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Crimson Pro', Georgia, serif;
+    font-size: 16px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* TOP APP BAR */
+  .appbar {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+    height: 56px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.6);
+  }
+  .appbar-icon { font-size: 28px; filter: drop-shadow(0 0 6px var(--gold)); }
+  .appbar-title {
+    font-family: 'Cinzel', serif;
+    font-size: 18px; font-weight: 700;
+    color: var(--gold-light);
+    letter-spacing: 1px;
+    flex: 1;
+    text-shadow: 0 0 12px rgba(201,146,42,0.4);
+  }
+  .appbar-btn {
+    background: none; border: none; color: var(--text-dim);
+    font-size: 22px; cursor: pointer; padding: 8px;
+    border-radius: 50%; transition: background 0.2s, color 0.2s;
+  }
+  .appbar-btn:active { background: var(--surface3); color: var(--gold); }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    box-shadow: 0 -2px 12px rgba(0,0,0,0.6);
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    padding: 8px 4px 10px;
+    background: none; border: none; cursor: pointer;
+    color: var(--text-faint); font-size: 10px;
+    font-family: 'Cinzel', serif; letter-spacing: 0.5px;
+    transition: color 0.2s;
+    position: relative;
+  }
+  .nav-item .material-icons-round { font-size: 22px; margin-bottom: 3px; }
+  .nav-item.active { color: var(--gold); }
+  .nav-item.active::before {
+    content: '';
+    position: absolute; top: 0; left: 20%; right: 20%; height: 2px;
+    background: var(--gold);
+    border-radius: 0 0 4px 4px;
+  }
+  .nav-item:active { color: var(--gold-light); }
+
+  /* MAIN CONTENT */
+  .content { padding: 16px 16px 90px; }
+
+  /* SECTIONS */
+  .section { display: none; }
+  .section.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-family: 'Cinzel', serif;
+    font-size: 12px; font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title .material-icons-round { font-size: 16px; }
+
+  /* HERO SECTION */
+  .hero-header {
+    background: linear-gradient(135deg, #1a1612 0%, #2c2115 50%, #1a1612 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-header::before {
+    content: '⚔';
+    position: absolute; right: -10px; top: -10px;
+    font-size: 100px; opacity: 0.04;
+    line-height: 1;
+  }
+  .hero-name-input {
+    font-family: 'Cinzel', serif;
+    font-size: 26px; font-weight: 700;
+    color: var(--gold-light);
+    background: none; border: none;
+    width: 100%; outline: none;
+    text-shadow: 0 0 20px rgba(232,184,75,0.3);
+    border-bottom: 1px solid transparent;
+    padding-bottom: 4px;
+    transition: border-color 0.2s;
+  }
+  .hero-name-input:focus { border-color: var(--gold-dim); }
+  .hero-name-input::placeholder { color: var(--text-faint); }
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .meta-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 13px; color: var(--text-dim);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .meta-chip input, .meta-chip select {
+    background: none; border: none; outline: none;
+    color: var(--text); font-family: 'Crimson Pro', serif;
+    font-size: 13px; width: 90px;
+  }
+  .meta-chip select option { background: var(--surface2); }
+
+  /* ATTRIBUTE GRID */
+  .attr-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .attr-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 8px;
+    text-align: center;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+    position: relative;
+  }
+  .attr-box:active { border-color: var(--gold-dim); box-shadow: 0 0 12px rgba(201,146,42,0.2); }
+  .attr-label {
+    font-family: 'Cinzel', serif;
+    font-size: 10px; font-weight: 600;
+    color: var(--gold); letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .attr-value-input {
+    font-family: 'Cinzel', serif;
+    font-size: 30px; font-weight: 700;
+    color: var(--text);
+    background: none; border: none; outline: none;
+    width: 100%; text-align: center;
+    -moz-appearance: textfield;
+  }
+  .attr-value-input::-webkit-inner-spin-button,
+  .attr-value-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .attr-mod {
+    font-size: 18px; font-weight: 600;
+    color: var(--gold-light);
+    margin-top: 2px;
+    font-family: 'Cinzel', serif;
+  }
+  .attr-mod.neg { color: var(--red-light); }
+
+  /* COMBAT STATS */
+  .combat-row {
+    display: flex; gap: 10px;
+  }
+  .combat-box {
+    flex: 1; background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 8px; text-align: center;
+  }
+  .combat-label {
+    font-size: 9px; letter-spacing: 1px;
+    font-family: 'Cinzel', serif;
+    color: var(--text-faint); text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .combat-val {
+    font-family: 'Cinzel', serif;
+    font-size: 22px; font-weight: 700;
+    color: var(--text);
+  }
+  .combat-val input {
+    background: none; border: none; outline: none;
+    font-family: 'Cinzel', serif;
+    font-size: 22px; font-weight: 700;
+    color: var(--text);
+    width: 100%; text-align: center;
+    -moz-appearance: textfield;
+  }
+  .combat-val input::-webkit-inner-spin-button,
+  .combat-val input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  /* HP SECTION */
+  .hp-main {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 14px;
+  }
+  .hp-display {
+    flex: 1; text-align: center;
+    background: var(--surface2);
+    border: 2px solid var(--red);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    box-shadow: 0 0 12px rgba(192,57,43,0.2);
+  }
+  .hp-current-input {
+    font-family: 'Cinzel', serif;
+    font-size: 40px; font-weight: 700;
+    color: var(--red-light);
+    background: none; border: none; outline: none;
+    width: 100%; text-align: center;
+    -moz-appearance: textfield;
+    text-shadow: 0 0 12px rgba(231,76,60,0.4);
+  }
+  .hp-current-input::-webkit-inner-spin-button,
+  .hp-current-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .hp-label {
+    font-family: 'Cinzel', serif; font-size: 10px;
+    color: var(--red); letter-spacing: 1px;
+  }
+  .hp-side { display: flex; flex-direction: column; gap: 8px; }
+  .hp-small {
+    text-align: center;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px; min-width: 80px;
+  }
+  .hp-small-val {
+    font-family: 'Cinzel', serif; font-size: 18px; font-weight: 700; color: var(--text);
+    background: none; border: none; outline: none;
+    width: 100%; text-align: center; -moz-appearance: textfield;
+  }
+  .hp-small-val::-webkit-inner-spin-button,
+  .hp-small-val::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  /* HP BUTTONS */
+  .hp-btns { display: flex; gap: 8px; }
+  .hp-btn {
+    flex: 1; padding: 12px;
+    border-radius: var(--radius-sm);
+    border: none; cursor: pointer;
+    font-family: 'Cinzel', serif; font-size: 13px; font-weight: 600;
+    letter-spacing: 0.5px;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .hp-btn:active { transform: scale(0.96); }
+  .btn-dmg { background: var(--red); color: white; }
+  .btn-heal { background: var(--green); color: white; }
+  .btn-input {
+    flex: 1; background: var(--surface3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px; text-align: center;
+    font-family: 'Cinzel', serif; font-size: 18px; font-weight: 700;
+    color: var(--text); outline: none;
+    -moz-appearance: textfield;
+  }
+  .btn-input::-webkit-inner-spin-button,
+  .btn-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  /* DEATH SAVES */
+  .death-row { display: flex; justify-content: space-between; align-items: center; }
+  .death-col { display: flex; align-items: center; gap: 8px; }
+  .death-label {
+    font-family: 'Cinzel', serif; font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+  .death-label.success { color: var(--green); }
+  .death-label.fail { color: var(--red); }
+  .death-circles { display: flex; gap: 6px; }
+  .death-circle {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: none; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .death-circle.checked.success { background: var(--green); border-color: var(--green); box-shadow: 0 0 6px rgba(39,174,96,0.5); }
+  .death-circle.checked.fail { background: var(--red); border-color: var(--red); box-shadow: 0 0 6px rgba(192,57,43,0.5); }
+
+  /* SKILLS LIST */
+  .skill-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+  .skill-item:active { background: var(--surface3); }
+  .skill-prof {
+    width: 16px; height: 16px;
+    border-radius: 50%; border: 2px solid var(--text-faint);
+    flex-shrink: 0; transition: all 0.15s;
+    cursor: pointer;
+  }
+  .skill-prof.prof { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 6px rgba(201,146,42,0.4); }
+  .skill-prof.expert { background: var(--gold-light); border-color: var(--gold-light); box-shadow: 0 0 8px rgba(232,184,75,0.6); }
+  .skill-name { flex: 1; font-size: 14px; color: var(--text); }
+  .skill-attr { font-size: 11px; color: var(--text-faint); font-family: 'Cinzel', serif; }
+  .skill-bonus {
+    font-family: 'Cinzel', serif; font-size: 15px; font-weight: 600;
+    min-width: 32px; text-align: right;
+  }
+  .skill-bonus.pos { color: var(--gold-light); }
+  .skill-bonus.neg { color: var(--red-light); }
+
+  /* SAVING THROWS */
+  .save-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .save-item {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    cursor: pointer; transition: border-color 0.15s;
+  }
+  .save-item:active { border-color: var(--gold-dim); }
+  .save-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%; border: 2px solid var(--text-faint);
+    flex-shrink: 0; transition: all 0.15s;
+  }
+  .save-dot.prof { background: var(--gold); border-color: var(--gold); }
+  .save-name { flex: 1; font-family: 'Cinzel', serif; font-size: 10px; color: var(--text-dim); letter-spacing: 0.5px; }
+  .save-val { font-family: 'Cinzel', serif; font-size: 16px; font-weight: 700; color: var(--text); }
+
+  /* SPELLS */
+  .spell-slot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .spell-slot-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 6px; text-align: center;
+  }
+  .spell-slot-level {
+    font-family: 'Cinzel', serif; font-size: 9px; color: var(--gold);
+    letter-spacing: 1px; margin-bottom: 6px;
+  }
+  .slot-dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; }
+  .slot-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--purple); cursor: pointer; transition: all 0.15s;
+  }
+  .slot-dot.used { background: var(--purple); box-shadow: 0 0 4px rgba(142,68,173,0.5); }
+
+  .spell-dc-row {
+    display: flex; gap: 10px; margin-bottom: 14px;
+  }
+  .spell-stat-box {
+    flex: 1; text-align: center;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 8px;
+  }
+  .spell-stat-label { font-family: 'Cinzel', serif; font-size: 9px; color: var(--purple); letter-spacing: 1px; margin-bottom: 6px; }
+  .spell-stat-val { font-family: 'Cinzel', serif; font-size: 22px; font-weight: 700; color: var(--text); }
+
+  /* ATTACK LIST */
+  .attack-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px;
+    margin-bottom: 8px;
+    display: grid; grid-template-columns: 1fr auto auto;
+    gap: 8px; align-items: center;
+  }
+  .attack-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .attack-bonus {
+    font-family: 'Cinzel', serif; font-size: 14px;
+    color: var(--gold-light); font-weight: 700;
+    text-align: right;
+  }
+  .attack-dmg {
+    font-size: 12px; color: var(--text-dim); text-align: right;
+  }
+
+  /* INVENTORY */
+  .gold-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .gold-box {
+    flex: 1; text-align: center;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 6px;
+  }
+  .gold-label { font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 1px; margin-bottom: 6px; }
+  .gold-label.gp { color: #f1c40f; }
+  .gold-label.sp { color: #bdc3c7; }
+  .gold-label.ep { color: #e8b4a0; }
+  .gold-label.cp { color: #e67e22; }
+  .gold-label.pp { color: #8e44ad; }
+  .gold-input {
+    background: none; border: none; outline: none;
+    font-family: 'Cinzel', serif; font-size: 18px; font-weight: 700;
+    color: var(--text); width: 100%; text-align: center;
+    -moz-appearance: textfield;
+  }
+  .gold-input::-webkit-inner-spin-button,
+  .gold-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  .inv-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); margin-bottom: 6px;
+  }
+  .inv-name { flex: 1; font-size: 14px; color: var(--text); }
+  .inv-qty { font-family: 'Cinzel', serif; font-size: 13px; color: var(--text-dim); }
+  .inv-del { background: none; border: none; color: var(--text-faint); cursor: pointer; font-size: 18px; padding: 4px; }
+  .inv-del:active { color: var(--red-light); }
+
+  .add-btn {
+    width: 100%; padding: 12px;
+    background: none; border: 2px dashed var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-faint); font-family: 'Cinzel', serif;
+    font-size: 12px; letter-spacing: 1px; cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    margin-top: 4px;
+  }
+  .add-btn:active { border-color: var(--gold-dim); color: var(--gold); }
+
+  /* TEXTAREA */
+  .notes-area {
+    width: 100%; min-height: 120px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px;
+    color: var(--text); font-family: 'Crimson Pro', serif;
+    font-size: 15px; resize: vertical; outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.5;
+  }
+  .notes-area:focus { border-color: var(--gold-dim); }
+  .notes-area::placeholder { color: var(--text-faint); }
+
+  /* PROFICIENCY BADGE */
+  .prof-badge {
+    background: var(--surface3); border: 1px solid var(--gold-dim);
+    border-radius: 20px; padding: 6px 14px;
+    font-family: 'Cinzel', serif; font-size: 13px;
+    color: var(--gold-light); display: inline-flex; align-items: center; gap: 6px;
+  }
+
+  /* INSPIRATION */
+  .inspiration-btn {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 2px solid var(--border);
+    background: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    font-size: 22px;
+  }
+  .inspiration-btn.active {
+    border-color: var(--gold);
+    background: rgba(201,146,42,0.15);
+    box-shadow: 0 0 12px rgba(201,146,42,0.4);
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    align-items: flex-end; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding: 24px 20px 32px;
+    width: 100%; max-width: 480px;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-title {
+    font-family: 'Cinzel', serif; font-size: 16px; font-weight: 600;
+    color: var(--gold-light); margin-bottom: 16px;
+  }
+  .modal-input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px;
+    color: var(--text); font-family: 'Crimson Pro', serif; font-size: 16px;
+    outline: none; margin-bottom: 10px;
+    transition: border-color 0.2s;
+  }
+  .modal-input:focus { border-color: var(--gold-dim); }
+  .modal-btns { display: flex; gap: 10px; }
+  .modal-confirm {
+    flex: 1; padding: 12px;
+    background: var(--gold); border: none; border-radius: var(--radius-sm);
+    font-family: 'Cinzel', serif; font-size: 14px; font-weight: 600;
+    color: var(--bg); cursor: pointer; transition: background 0.15s;
+  }
+  .modal-confirm:active { background: var(--gold-light); }
+  .modal-cancel {
+    flex: 1; padding: 12px;
+    background: var(--surface3); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-family: 'Cinzel', serif; font-size: 14px;
+    color: var(--text-dim); cursor: pointer;
+  }
+
+  /* DIVIDER */
+  .divider { height: 1px; background: var(--border); margin: 12px 0; }
+
+  /* PASSIVE */
+  .passive-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 8px;
+  }
+  .passive-label { font-size: 13px; color: var(--text-dim); }
+  .passive-val { font-family: 'Cinzel', serif; font-size: 18px; font-weight: 700; color: var(--gold-light); }
+
+  /* XP BAR */
+  .xp-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .xp-bar-wrap { flex: 1; height: 6px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+  .xp-bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold-dim), var(--gold)); border-radius: 3px; transition: width 0.4s ease; }
+  .xp-label { font-size: 11px; color: var(--text-faint); font-family: 'Cinzel', serif; white-space: nowrap; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 10px 20px;
+    font-family: 'Cinzel', serif; font-size: 12px; color: var(--gold-light);
+    box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s; z-index: 300;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* SCROLL */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* CONDITION CHIPS */
+  .condition-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .condition-chip {
+    padding: 5px 12px; border-radius: 20px;
+    font-size: 12px; font-family: 'Cinzel', serif; letter-spacing: 0.5px;
+    border: 1px solid; cursor: pointer; transition: all 0.15s;
+  }
+  .condition-chip.off { background: none; color: var(--text-faint); border-color: var(--text-faint); opacity: 0.5; }
+  .condition-chip.buff { background: rgba(39,174,96,0.15); color: var(--green); border-color: var(--green); }
+  .condition-chip.debuff { background: rgba(192,57,43,0.15); color: var(--red-light); border-color: var(--red-light); }
+  .condition-chip.neutral { background: rgba(41,128,185,0.15); color: var(--blue); border-color: var(--blue); }
+</style>
+</head>
+<body>
+
+<!-- APP BAR -->
+<div class="appbar">
+  <span class="appbar-icon">🎲</span>
+  <div class="appbar-title">D&D 5e</div>
+  <button class="appbar-btn" title="Inspiration" onclick="toggleInspiration()" id="insp-btn">
+    <span id="insp-icon">☆</span>
+  </button>
+  <button class="appbar-btn" title="Würfeln" onclick="openRoller()">
+    🎲
+  </button>
+</div>
+
+<!-- SECTIONS -->
+<div class="content">
+
+  <!-- ===== CHARAKTER ===== -->
+  <div class="section active" id="sec-char">
+    <div class="hero-header">
+      <div style="font-size:10px;color:var(--text-faint);font-family:'Cinzel',serif;letter-spacing:1px;margin-bottom:4px;">CHARAKTERNAME</div>
+      <input class="hero-name-input" id="char-name" placeholder="Held des Schicksals..." maxlength="30">
+      <div class="hero-meta">
+        <div class="meta-chip">⚔ <input id="char-class" placeholder="Klasse" style="width:80px;"></div>
+        <div class="meta-chip">📜 <input id="char-bg" placeholder="Hintergrund" style="width:90px;"></div>
+        <div class="meta-chip">🌍 <input id="char-race" placeholder="Volk" style="width:70px;"></div>
+        <div class="meta-chip">⚖ 
+          <select id="char-align">
+            <option value="">Gesinnung</option>
+            <option>Rechtschaffen Gut</option><option>Neutral Gut</option><option>Chaotisch Gut</option>
+            <option>Rechtschaffen Neutral</option><option>Neutral</option><option>Chaotisch Neutral</option>
+            <option>Rechtschaffen Böse</option><option>Neutral Böse</option><option>Chaotisch Böse</option>
+          </select>
+        </div>
+      </div>
+      <div class="xp-row" style="margin-top:12px;">
+        <div style="font-family:'Cinzel',serif;font-size:10px;color:var(--gold);letter-spacing:1px;">LEVEL</div>
+        <div style="font-family:'Cinzel',serif;font-size:20px;font-weight:700;color:var(--gold-light);" id="level-display">1</div>
+        <div class="xp-bar-wrap">
+          <div class="xp-bar-fill" id="xp-bar" style="width:0%"></div>
+        </div>
+        <div class="xp-label"><input id="char-xp" type="number" min="0" style="background:none;border:none;outline:none;color:var(--text-dim);font-family:'Cinzel',serif;font-size:11px;width:55px;text-align:right;-moz-appearance:textfield;" placeholder="0 XP" oninput="updateXP()"> XP</div>
+      </div>
+    </div>
+
+    <!-- PROFICIENCY -->
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div class="card-title" style="margin-bottom:4px;">🛡 Übungsbonus</div>
+        <div style="font-size:13px;color:var(--text-dim);">Wird automatisch berechnet</div>
+      </div>
+      <div class="prof-badge">+ <span id="prof-bonus">2</span></div>
+    </div>
+
+    <!-- ATTRIBUTE -->
+    <div class="card">
+      <div class="card-title">💪 Attribute</div>
+      <div class="attr-grid" id="attr-grid">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- SAVING THROWS -->
+    <div class="card">
+      <div class="card-title">🔒 Rettungswürfe</div>
+      <div class="save-grid" id="save-grid"></div>
+    </div>
+
+    <!-- PASSIVE -->
+    <div class="card">
+      <div class="card-title">👁 Passivwerte</div>
+      <div class="passive-row"><span class="passive-label">Passive Wahrnehmung</span><span class="passive-val" id="passive-perc">10</span></div>
+      <div class="passive-row"><span class="passive-label">Passive Einsicht</span><span class="passive-val" id="passive-insight">10</span></div>
+    </div>
+  </div>
+
+  <!-- ===== KAMPF ===== -->
+  <div class="section" id="sec-combat">
+    <!-- HP -->
+    <div class="card">
+      <div class="card-title">❤️ Trefferpunkte</div>
+      <div class="hp-main">
+        <div class="hp-display">
+          <div class="hp-label">AKTUELL</div>
+          <input class="hp-current-input" id="hp-current" type="number" min="0" value="10" oninput="clampHP()">
+        </div>
+        <div class="hp-side">
+          <div class="hp-small">
+            <div style="font-size:9px;color:var(--text-faint);font-family:'Cinzel',serif;letter-spacing:1px;margin-bottom:4px;">MAX</div>
+            <input class="hp-small-val" id="hp-max" type="number" min="1" value="10" oninput="calcHP()">
+          </div>
+          <div class="hp-small">
+            <div style="font-size:9px;color:var(--blue);font-family:'Cinzel',serif;letter-spacing:1px;margin-bottom:4px;">TEMP</div>
+            <input class="hp-small-val" id="hp-temp" type="number" min="0" value="0" style="color:var(--blue);">
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;">
+        <input class="btn-input" id="hp-delta" type="number" min="0" placeholder="0">
+        <button class="hp-btn btn-dmg" onclick="applyDamage()">➖ Schaden</button>
+        <button class="hp-btn btn-heal" onclick="applyHeal()">➕ Heilen</button>
+      </div>
+      <!-- Death Saves -->
+      <div class="divider"></div>
+      <div style="font-family:'Cinzel',serif;font-size:10px;color:var(--text-faint);letter-spacing:1px;margin-bottom:10px;">TODESRETTUNGSWÜRFE</div>
+      <div class="death-row">
+        <div class="death-col">
+          <span class="death-label success">✓ Erfolg</span>
+          <div class="death-circles" id="death-success">
+            <div class="death-circle" data-type="success" data-idx="0" onclick="toggleDeath(this)"></div>
+            <div class="death-circle" data-type="success" data-idx="1" onclick="toggleDeath(this)"></div>
+            <div class="death-circle" data-type="success" data-idx="2" onclick="toggleDeath(this)"></div>
+          </div>
+        </div>
+        <div class="death-col">
+          <div class="death-circles" id="death-fail">
+            <div class="death-circle" data-type="fail" data-idx="0" onclick="toggleDeath(this)"></div>
+            <div class="death-circle" data-type="fail" data-idx="1" onclick="toggleDeath(this)"></div>
+            <div class="death-circle" data-type="fail" data-idx="2" onclick="toggleDeath(this)"></div>
+          </div>
+          <span class="death-label fail">✗ Misserfolg</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMBAT STATS -->
+    <div class="card">
+      <div class="card-title">⚔️ Kampfwerte</div>
+      <div class="combat-row" style="margin-bottom:10px;">
+        <div class="combat-box">
+          <div class="combat-label">RK (AC)</div>
+          <div class="combat-val"><input id="ac-val" type="number" value="10" oninput="renderSave()"></div>
+        </div>
+        <div class="combat-box">
+          <div class="combat-label">Initiative</div>
+          <div class="combat-val" id="init-display" style="color:var(--gold-light);">+0</div>
+        </div>
+        <div class="combat-box">
+          <div class="combat-label">Bewegung</div>
+          <div class="combat-val"><input id="speed-val" type="number" value="9" style="color:var(--blue);"> m</div>
+        </div>
+      </div>
+      <div class="combat-row">
+        <div class="combat-box" style="flex:2;">
+          <div class="combat-label">Trefferwürfel</div>
+          <div class="combat-val"><input id="hd-val" placeholder="d8" style="width:70px;font-size:16px;color:var(--purple);" maxlength="5"></div>
+        </div>
+        <div class="combat-box" style="flex:1;">
+          <div class="combat-label">Anzahl</div>
+          <div class="combat-val"><input id="hd-num" type="number" value="1" min="1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ATTACKS -->
+    <div class="card">
+      <div class="card-title">⚔️ Angriffe</div>
+      <div id="attack-list"></div>
+      <button class="add-btn" onclick="openAttackModal()">＋ ANGRIFF HINZUFÜGEN</button>
+    </div>
+
+    <!-- CONDITIONS -->
+    <div class="card">
+      <div class="card-title">⚡ Zustände</div>
+      <div class="condition-wrap" id="condition-wrap"></div>
+    </div>
+  </div>
+
+  <!-- ===== SKILLS ===== -->
+  <div class="section" id="sec-skills">
+    <div class="card">
+      <div class="card-title">🧠 Fertigkeiten</div>
+      <div style="font-size:12px;color:var(--text-faint);margin-bottom:12px;font-style:italic;">Tippe auf den Kreis für Geübt / Experte</div>
+      <div id="skill-list"></div>
+    </div>
+  </div>
+
+  <!-- ===== ZAUBER ===== -->
+  <div class="section" id="sec-spells">
+    <div class="card">
+      <div class="card-title">✨ Zauberwerte</div>
+      <div class="spell-dc-row">
+        <div class="spell-stat-box">
+          <div class="spell-stat-label">ZAUBERSCHWELLE</div>
+          <div class="spell-stat-val" id="spell-dc">8</div>
+        </div>
+        <div class="spell-stat-box">
+          <div class="spell-stat-label">ZAUBERANGRIFF</div>
+          <div class="spell-stat-val" id="spell-atk">+0</div>
+        </div>
+        <div class="spell-stat-box">
+          <div class="spell-stat-label">ATTRIBUT</div>
+          <select id="spell-attr" onchange="calcSpell()" style="background:none;border:none;outline:none;font-family:'Cinzel',serif;font-size:16px;color:var(--text);text-align:center;">
+            <option value="INT">INT</option>
+            <option value="WIS">WIS</option>
+            <option value="CHA">CHA</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚡ Zauberplätze</div>
+      <div class="spell-slot-grid" id="spell-slots"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📖 Bekannte Zauber</div>
+      <div id="spell-list"></div>
+      <button class="add-btn" onclick="openSpellModal()">＋ ZAUBER HINZUFÜGEN</button>
+    </div>
+  </div>
+
+  <!-- ===== INVENTAR ===== -->
+  <div class="section" id="sec-inv">
+    <div class="card">
+      <div class="card-title">💰 Währung</div>
+      <div class="gold-row">
+        <div class="gold-box"><div class="gold-label gp">Gold</div><input class="gold-input" id="gp" type="number" min="0" value="0"></div>
+        <div class="gold-box"><div class="gold-label sp">Silber</div><input class="gold-input" id="sp" type="number" min="0" value="0"></div>
+        <div class="gold-box"><div class="gold-label ep">Elektrum</div><input class="gold-input" id="ep" type="number" min="0" value="0"></div>
+        <div class="gold-box"><div class="gold-label cp">Kupfer</div><input class="gold-input" id="cp" type="number" min="0" value="0"></div>
+        <div class="gold-box"><div class="gold-label pp">Platin</div><input class="gold-input" id="pp" type="number" min="0" value="0"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎒 Ausrüstung</div>
+      <div id="inv-list"></div>
+      <button class="add-btn" onclick="openInvModal()">＋ GEGENSTAND HINZUFÜGEN</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⭐ Fähigkeiten & Talente</div>
+      <textarea class="notes-area" id="features-text" placeholder="Klassenmerkmale, Talente, Rassenfähigkeiten..."></textarea>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📝 Notizen</div>
+      <textarea class="notes-area" id="notes-text" placeholder="Abenteuer-Notizen, Geheimnisse, Hinweise..."></textarea>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-item active" id="nav-char" onclick="showSection('char')">
+    👤Charakter
+  </button>
+  <button class="nav-item" id="nav-combat" onclick="showSection('combat')">
+    ⚔️Kampf
+  </button>
+  <button class="nav-item" id="nav-skills" onclick="showSection('skills')">
+    🧠Skills
+  </button>
+  <button class="nav-item" id="nav-spells" onclick="showSection('spells')">
+    ✨Zauber
+  </button>
+  <button class="nav-item" id="nav-inv" onclick="showSection('inv')">
+    🎒Inventar
+  </button>
+</nav>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Hinzufügen</div>
+    <input class="modal-input" id="modal-in1" placeholder="">
+    <input class="modal-input" id="modal-in2" placeholder="" style="display:none;">
+    <input class="modal-input" id="modal-in3" placeholder="" style="display:none;">
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal()">Abbrechen</button>
+      <button class="modal-confirm" id="modal-confirm">Hinzufügen</button>
+    </div>
+  </div>
+</div>
+
+<!-- DICE ROLLER MODAL -->
+<div class="modal-overlay" id="dice-modal">
+  <div class="modal">
+    <div class="modal-title">🎲 Würfeln</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+      <button onclick="rollDice(4)" style="flex:1;padding:12px;background:var(--surface2);border:1px solid var(--purple);border-radius:var(--radius-sm);color:var(--purple);font-family:'Cinzel',serif;font-size:14px;cursor:pointer;">W4</button>
+      <button onclick="rollDice(6)" style="flex:1;padding:12px;background:var(--surface2);border:1px solid var(--gold-dim);border-radius:var(--radius-sm);color:var(--gold);font-family:'Cinzel',serif;font-size:14px;cursor:pointer;">W6</button>
+      <button onclick="rollDice(8)" style="flex:1;padding:12px;background:var(--surface2);border:1px solid var(--blue);border-radius:var(--radius-sm);color:var(--blue);font-family:'Cinzel',serif;font-size:14px;cursor:pointer;">W8</button>
+      <button onclick="rollDice(10)" style="flex:1;padding:12px;background:var(--surface2);border:1px solid var(--green);border-radius:var(--radius-sm);color:var(--green);font-family:'Cinzel',serif;font-size:14px;cursor:pointer;">W10</button>
+      <button onclick="rollDice(12)" style="flex:1;padding:12px;background:var(--surface2);border:1px solid #e67e22;border-radius:var(--radius-sm);color:#e67e22;font-family:'Cinzel',serif;font-size:14px;cursor:pointer;">W12</button>
+      <button onclick="rollDice(20)" style="flex:2;padding:12px;background:rgba(201,146,42,0.15);border:2px solid var(--gold);border-radius:var(--radius-sm);color:var(--gold-light);font-family:'Cinzel',serif;font-size:16px;font-weight:700;cursor:pointer;">W20</button>
+      <button onclick="rollDice(100)" style="flex:1;padding:12px;background:var(--surface2);border:1px solid var(--text-faint);border-radius:var(--radius-sm);color:var(--text-dim);font-family:'Cinzel',serif;font-size:14px;cursor:pointer;">W100</button>
+    </div>
+    <div id="dice-result" style="text-align:center;min-height:80px;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+      <div style="color:var(--text-faint);font-size:14px;font-family:'Cinzel',serif;">Würfel auswählen...</div>
+    </div>
+    <button class="modal-cancel" onclick="document.getElementById('dice-modal').classList.remove('open');" style="width:100%;margin-top:12px;">Schließen</button>
+  </div>
+</div>
+
+<script>
+/*
+  ════════════════════════════════════════════════════════════════
+  D&D 5e CHARAKTERBOGEN – JAVASCRIPT
+  ════════════════════════════════════════════════════════════════
+
+  WIE FUNKTIONIERT DIESE APP?
+  ─────────────────────────────
+  1. Alle Daten des Charakters werden in einem "state"-Objekt gespeichert.
+  2. Wenn der Spieler etwas ändert (z.B. STR-Wert), wird state aktualisiert
+     und sofort im Browser gespeichert (localStorage).
+  3. Die "render"-Funktionen lesen state aus und bauen die HTML-Anzeige neu.
+
+  WICHTIGE BEGRIFFE FÜR ANFÄNGER:
+  ─────────────────────────────────
+  - const  → Eine Variable, die sich NICHT mehr ändert (Konstante)
+  - let    → Eine Variable, die sich ändern KANN
+  - [ ]    → Ein Array (Liste von Werten)
+  - { }    → Ein Objekt (Sammlung von Schlüssel:Wert-Paaren)
+  - =>     → Pfeilfunktion (kurze Schreibweise für eine Funktion)
+  - .map() → Geht durch eine Liste und gibt für jeden Eintrag etwas zurück
+  - .join()→ Verbindet eine Liste zu einem einzigen String (Text)
+  ════════════════════════════════════════════════════════════════
+*/
+
+
+// ─── STAMMDATEN (feste Listen, die sich nie ändern) ──────────────
+
+// Die 6 D&D-Attribute als Liste von Objekten.
+// Jedes Objekt hat: id (Kürzel), label (Anzeige), name (voller Name)
+const ATTRS = [
+  {id:'STR',label:'STR',name:'Stärke'},
+  {id:'DEX',label:'DEX',name:'Geschicklichkeit'},
+  {id:'CON',label:'CON',name:'Konstitution'},
+  {id:'INT',label:'INT',name:'Intelligenz'},
+  {id:'WIS',label:'WIS',name:'Weisheit'},
+  {id:'CHA',label:'CHA',name:'Charisma'},
+];
+
+// Alle 18 Fertigkeiten mit ihrem zugehörigen Attribut und einer eindeutigen ID.
+// Diese ID wird später benutzt, um gespeicherte Werte (geübt/Experte) zuzuordnen.
+const SKILLS_DATA = [
+  {name:'Akrobatik',attr:'DEX',id:'acrobatics'},
+  {name:'Arkane Kunde',attr:'INT',id:'arcana'},
+  {name:'Athletik',attr:'STR',id:'athletics'},
+  {name:'Auftreten',attr:'CHA',id:'performance'},
+  {name:'Einschüchtern',attr:'CHA',id:'intimidation'},
+  {name:'Einsicht',attr:'WIS',id:'insight'},
+  {name:'Geschichte',attr:'INT',id:'history'},
+  {name:'Heimlichkeit',attr:'DEX',id:'stealth'},
+  {name:'Mit Tieren umgehen',attr:'WIS',id:'animal_handling'},
+  {name:'Medizin',attr:'WIS',id:'medicine'},
+  {name:'Natur',attr:'INT',id:'nature'},
+  {name:'Persuasion',attr:'CHA',id:'persuasion'},
+  {name:'Religion',attr:'INT',id:'religion'},
+  {name:'Taschendiebstahl',attr:'DEX',id:'sleight_of_hand'},
+  {name:'Täuschen',attr:'CHA',id:'deception'},
+  {name:'Überleben',attr:'WIS',id:'survival'},
+  {name:'Wahrnehmung',attr:'WIS',id:'perception'},
+  {name:'Heilkunde',attr:'WIS',id:'med2'},
+];
+
+// Zustände die ein Charakter haben kann.
+// type: 'buff' = Vorteil (grün), 'debuff' = Nachteil (rot), 'neutral' = neutral (blau)
+const CONDITIONS = [
+  {name:'Gesegnet',type:'buff'},{name:'Raserei',type:'buff'},{name:'Konzentration',type:'neutral'},
+  {name:'Vergiftet',type:'debuff'},{name:'Erschöpft',type:'debuff'},{name:'Blind',type:'debuff'},
+  {name:'Betäubt',type:'debuff'},{name:'Bewusstlos',type:'debuff'},{name:'Verängstigt',type:'debuff'},
+  {name:'Gelähmt',type:'debuff'},{name:'Unsichtbar',type:'buff'},
+];
+
+// XP-Schwellenwerte für jedes Level (Level 1–20).
+// Index 0 = Level 1 benötigt 0 XP, Index 1 = Level 2 benötigt 300 XP, usw.
+const XP_THRESHOLDS = [0,300,900,2700,6500,14000,23000,34000,48000,64000,85000,100000,120000,140000,165000,195000,225000,265000,305000,355000];
+
+
+// ─── SPIELZUSTAND (alle aktuellen Charakter-Daten) ──────────────
+
+// Das "state"-Objekt enthält ALLES was der Spieler eingibt.
+// Stell dir vor es ist ein digitaler Charakterbogen im Gedächtnis des Browsers.
+let state = {
+  attrs: {STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10}, // Die 6 Attributswerte (Standard: 10)
+  saves: {STR:false,DEX:false,CON:false,INT:false,WIS:false,CHA:false}, // Rettungswurf-Übungen (true = geübt)
+  skills: {},         // Fertigkeits-Übungen (0 = nein, 1 = geübt, 2 = Experte)
+  conditions: {},     // Aktive Zustände (z.B. {Vergiftet: true})
+  attacks: [],        // Liste aller Angriffe des Charakters
+  inventory: [],      // Inventar-Gegenstände
+  spells: [],         // Bekannte Zauber
+  spellSlots: {1:4,2:3,3:3,4:3,5:2,6:1,7:1,8:1,9:1}, // Zauberplätze pro Grad (Standardwerte)
+  spellSlotsUsed: {}, // Verbrauchte Zauberplätze (z.B. {1: 2} = 2 Grad-1-Plätze verbraucht)
+  inspiration: false, // Hat der Charakter aktuell Inspiration? (true/false)
+  deathSaves: {success:[false,false,false],fail:[false,false,false]}, // Todesrettungswürfe (3 Erfolge / 3 Misserfolge)
+};
+
+// LADEN: Beim Start versuchen wir, einen vorher gespeicherten Zustand aus dem Browser zu laden.
+// localStorage ist ein Mini-Speicher im Browser, der auch nach dem Schließen erhalten bleibt.
+// Der try-catch verhindert einen Absturz falls die gespeicherten Daten beschädigt sind.
+try {
+  const s = localStorage.getItem('dnd5e'); // Lese den gespeicherten Text mit dem Schlüssel 'dnd5e'
+  if(s) state = {...state,...JSON.parse(s)}; // Überschreibe Standard-State mit den gespeicherten Werten
+  // {...state, ...JSON.parse(s)} = "Nimm alle Standard-Werte, aber ersetze alles was gespeichert ist"
+} catch(e){}
+
+// SPEICHERN: Diese Funktion wird nach jeder Änderung aufgerufen.
+// JSON.stringify() wandelt das state-Objekt in einen Text um (damit es gespeichert werden kann).
+function save() {
+  try { localStorage.setItem('dnd5e', JSON.stringify(state)); } catch(e){}
+}
+
+
+// ─── HILFSFUNKTIONEN (kleine Helfer-Funktionen) ──────────────────
+
+// Berechnet das aktuelle Level anhand der eingetragenen XP.
+// Wir suchen von hinten (Level 20) nach vorne, bis wir das passende Level finden.
+function getLevel() {
+  const xp = parseInt(document.getElementById('char-xp')?.value)||0; // Lies den XP-Wert aus dem Eingabefeld
+  // Durchsuche die Schwellenwert-Liste von hinten nach vorne
+  for(let i=XP_THRESHOLDS.length-1;i>=0;i--) {
+    if(xp>=XP_THRESHOLDS[i]) return i+1; // +1 weil Index 0 = Level 1
+  }
+  return 1; // Fallback: Mindestens Level 1
+}
+
+// Berechnet den Übungsbonus basierend auf dem Level.
+// Formel laut D&D-Regeln: Level 1-4 = +2, 5-8 = +3, 9-12 = +4, 13-16 = +5, 17-20 = +6
+function getProfBonus(lvl) {
+  if(lvl<=4) return 2;
+  if(lvl<=8) return 3;
+  if(lvl<=12) return 4;
+  if(lvl<=16) return 5;
+  return 6;
+}
+
+// Berechnet den Attributs-Modifikator aus einem Attributswert.
+// Formel: (Wert - 10) / 2, immer abrunden (Math.floor).
+// Beispiel: STR 14 → (14-10)/2 = 2 → Modifikator +2
+function getMod(val) { return Math.floor((val-10)/2); }
+
+// Formatiert einen Modifikator für die Anzeige: positive Zahlen bekommen ein "+".
+// Beispiel: 2 → "+2", -1 → "-1"
+function fmtMod(m) { return m>=0?'+'+m:String(m); }
+
+// Wird aufgerufen wenn der Spieler XP eingibt.
+// Aktualisiert Level-Anzeige, Übungsbonus und den XP-Fortschrittsbalken.
+function updateXP() {
+  const lvl = getLevel();
+
+  // Zeige das berechnete Level und den Übungsbonus an
+  document.getElementById('level-display').textContent = lvl;
+  document.getElementById('prof-bonus').textContent = getProfBonus(lvl);
+
+  const xp = parseInt(document.getElementById('char-xp')?.value)||0;
+  const nextXP = XP_THRESHOLDS[Math.min(lvl,19)]; // XP für nächstes Level
+  const curXP = XP_THRESHOLDS[lvl-1]||0;           // XP-Anfang des aktuellen Levels
+
+  // Berechne Prozent-Fortschritt zum nächsten Level (0–100)
+  const pct = nextXP > curXP ? Math.min(100, ((xp-curXP)/(nextXP-curXP))*100) : 100;
+
+  // Setze die Breite des Fortschrittsbalkens (CSS width in %)
+  document.getElementById('xp-bar').style.width = pct+'%';
+
+  // Alles neu zeichnen, da Level den Übungsbonus beeinflusst
+  renderAll();
+}
+
+
+// ─── RENDER-FUNKTIONEN (bauen die sichtbaren HTML-Elemente neu auf) ─
+
+// Ruft alle einzelnen Render-Funktionen nacheinander auf.
+// So stellen wir sicher, dass alles immer aktuell ist.
+function renderAll() {
+  renderAttrs();      // Attribut-Boxen neu zeichnen
+  renderSave();       // Rettungswürfe neu zeichnen
+  renderSkills();     // Fertigkeiten neu zeichnen
+  renderPassive();    // Passive Werte neu berechnen
+  renderSpell();      // Zauber-Tab neu zeichnen
+  renderAttacks();    // Angriffsliste neu zeichnen
+  renderConditions(); // Zustands-Chips neu zeichnen
+}
+
+// Zeichnet die 6 Attribut-Boxen (STR, DEX, CON, INT, WIS, CHA).
+// Für jedes Attribut wird eine Box mit Eingabefeld und berechnetem Modifikator erstellt.
+function renderAttrs() {
+  const grid = document.getElementById('attr-grid'); // Das Grid-Container-Element
+  if(!grid) return; // Sicherheitscheck: Falls Element nicht gefunden, abbrechen
+
+  // .map() geht durch jeden Eintrag in ATTRS und gibt HTML-Text zurück
+  // .join('') verbindet alle HTML-Strings zu einem einzigen
+  grid.innerHTML = ATTRS.map(a=>{
+    const v = state.attrs[a.id]||10; // Gespeicherter Wert oder Standard 10
+    const m = getMod(v);              // Berechne Modifikator
+
+    // Template-Literal (` `) erlaubt uns, Variablen direkt in HTML einzubauen (${variable})
+    return `<div class="attr-box">
+      <div class="attr-label">${a.id}</div>
+      <input class="attr-value-input" type="number" min="1" max="30" value="${v}"
+        oninput="state.attrs['${a.id}']=parseInt(this.value)||10;save();renderAll();">
+      <div class="attr-mod ${m<0?'neg':''}">${fmtMod(m)}</div>
+    </div>`;
+    // oninput: Bei jeder Eingabe → speichere neuen Wert in state → speichere → alles neu zeichnen
+  }).join('');
+}
+
+// Zeichnet die Rettungswurf-Karten und aktualisiert Initiative.
+// Klick auf eine Karte schaltet die Übung um (geübt / nicht geübt).
+function renderSave() {
+  const lvl = getLevel();
+  const prof = getProfBonus(lvl);
+
+  // Zeige aktuellen Übungsbonus an
+  document.getElementById('prof-bonus').textContent = prof;
+
+  // Initiative = DEX-Modifikator (D&D-Regel)
+  const initMod = getMod(state.attrs.DEX||10);
+  const id = document.getElementById('init-display');
+  if(id) {
+    id.textContent = fmtMod(initMod); // Zeige z.B. "+2" oder "-1"
+    // Positive Initiative → gold, negative → rot
+    id.style.color = initMod>=0?'var(--gold-light)':'var(--red-light)';
+  }
+
+  const grid = document.getElementById('save-grid');
+  if(!grid) return;
+
+  // Erstelle für jedes Attribut eine Rettungswurf-Karte
+  grid.innerHTML = ATTRS.map(a=>{
+    const m = getMod(state.attrs[a.id]||10); // Attributs-Modifikator
+    const p = state.saves[a.id]||false;       // Ist der Rettungswurf geübt?
+    const total = m + (p?prof:0);             // Gesamtbonus: Mod + (Übungsbonus falls geübt)
+
+    return `<div class="save-item" onclick="state.saves['${a.id}']=!state.saves['${a.id}'];save();renderSave();">
+      <div class="save-dot ${p?'prof':''}"></div>
+      <div class="save-name">${a.id}</div>
+      <div class="save-val">${fmtMod(total)}</div>
+    </div>`;
+    // onclick: Beim Klick → kehre den true/false-Wert um (!= Negation) → speichere → neu zeichnen
+  }).join('');
+}
+
+// Zeichnet alle Fertigkeiten in der Skills-Liste.
+// Jede Fertigkeit zeigt: Kreis (Geübt-Status), Name, Attribut-Kürzel, berechneter Bonus.
+function renderSkills() {
+  const lvl = getLevel();
+  const prof = getProfBonus(lvl);
+  const list = document.getElementById('skill-list');
+  if(!list) return;
+
+  list.innerHTML = SKILLS_DATA.map(s=>{
+    const attrMod = getMod(state.attrs[s.attr]||10); // Modifikator des zugehörigen Attributs
+    const exp = (state.skills[s.id]||0); // 0 = nicht geübt, 1 = geübt, 2 = Experte
+
+    // Bonus berechnen:
+    // Experte (2): Attribut-Mod + Übungsbonus × 2
+    // Geübt (1):   Attribut-Mod + Übungsbonus
+    // Nein (0):    Nur Attribut-Mod
+    const bonus = attrMod + (exp===2?prof*2:exp===1?prof:0);
+
+    return `<div class="skill-item">
+      <div class="skill-prof ${exp===2?'expert':exp===1?'prof':''}"
+        onclick="cycleSkill('${s.id}',event)"></div>
+      <div class="skill-name">${s.name}</div>
+      <div class="skill-attr">${s.attr}</div>
+      <div class="skill-bonus ${bonus>=0?'pos':'neg'}">${fmtMod(bonus)}</div>
+    </div>`;
+  }).join('');
+}
+
+// Schaltet den Übungsstatus einer Fertigkeit durch: 0 → 1 → 2 → 0 → ...
+// e.stopPropagation() verhindert, dass der Klick auch auf das parent-Element weitergegeben wird
+function cycleSkill(id, e) {
+  e.stopPropagation(); // Klick-Ereignis nicht nach oben weiterleiten
+  // %3 = Modulo 3: Nach 2 kommt wieder 0 (0, 1, 2, 0, 1, 2, ...)
+  state.skills[id] = ((state.skills[id]||0)+1)%3;
+  save();
+  renderSkills();
+  renderPassive(); // Passive Wahrnehmung hängt von Wahrnehmungs-Skill ab
+}
+
+// Berechnet die passiven Werte (werden NICHT gewürfelt, sondern sind konstant).
+// Formel: 10 + Wahrnehmungs-Bonus (inkl. Übungsbonus)
+function renderPassive() {
+  const lvl=getLevel(), prof=getProfBonus(lvl);
+
+  // Passive Wahrnehmung (WIS-basiert)
+  const percSkill = state.skills['perception']||0;
+  const percMod = getMod(state.attrs.WIS||10);
+  const percBonus = percMod + (percSkill===2?prof*2:percSkill===1?prof:0);
+  const pp = document.getElementById('passive-perc');
+  if(pp) pp.textContent = 10+percBonus;
+
+  // Passive Einsicht (WIS-basiert)
+  const insSkill = state.skills['insight']||0;
+  const insMod = getMod(state.attrs.WIS||10);
+  const insBonus = insMod + (insSkill===2?prof*2:insSkill===1?prof:0);
+  const pi = document.getElementById('passive-insight');
+  if(pi) pi.textContent = 10+insBonus;
+}
+
+// Stellt sicher, dass die aktuelle HP nicht über das Maximum steigt
+// (wird aufgerufen wenn der Max-HP-Wert geändert wird)
+function calcHP() {
+  const max = parseInt(document.getElementById('hp-max')?.value)||0;
+  const cur = document.getElementById('hp-current');
+  if(cur && parseInt(cur.value)>max) cur.value = max; // Kürze aktuelle HP auf Maximum
+}
+
+// Stellt sicher, dass die aktuelle HP zwischen 0 und Maximum bleibt
+// (wird aufgerufen wenn die aktuelle HP direkt bearbeitet wird)
+function clampHP() {
+  const max = parseInt(document.getElementById('hp-max')?.value)||0;
+  const cur = document.getElementById('hp-current');
+  if(parseInt(cur.value)<0) cur.value=0;   // Untergrenze: 0 (keine negativen HP)
+  if(parseInt(cur.value)>max) cur.value=max; // Obergrenze: Maximum
+}
+
+// Zieht Schaden von den aktuellen HP ab.
+// Math.max(0, ...) sorgt dafür, dass HP nie unter 0 fallen.
+function applyDamage() {
+  const d = parseInt(document.getElementById('hp-delta').value)||0; // Eingegebener Schadenswert
+  const cur = document.getElementById('hp-current');
+  const v = Math.max(0, (parseInt(cur.value)||0)-d); // Neue HP (mindestens 0)
+  cur.value = v;
+  document.getElementById('hp-delta').value=''; // Eingabefeld leeren
+  showToast(`💥 ${d} Schaden! HP: ${v}`); // Kurze Bestätigungs-Nachricht anzeigen
+}
+
+// Heilt den Charakter (addiert zum aktuellen HP-Wert).
+// Math.min(max, ...) sorgt dafür, dass HP nie über das Maximum steigen.
+function applyHeal() {
+  const d = parseInt(document.getElementById('hp-delta').value)||0;
+  const max = parseInt(document.getElementById('hp-max').value)||0;
+  const cur = document.getElementById('hp-current');
+  const v = Math.min(max, (parseInt(cur.value)||0)+d); // Neue HP (höchstens Maximum)
+  cur.value = v;
+  document.getElementById('hp-delta').value=''; // Eingabefeld leeren
+  showToast(`✨ ${d} geheilt! HP: ${v}`);
+}
+
+// Schaltet einen Todesrettungswurf-Kreis um (angeklickt = angehakt, nochmal = leer).
+// Wenn 3 Erfolge → stabil, wenn 3 Misserfolge → tot.
+function toggleDeath(el) {
+  const type = el.dataset.type; // 'success' oder 'fail' (aus HTML data-type Attribut)
+  const idx = parseInt(el.dataset.idx); // Welcher Kreis (0, 1 oder 2)
+
+  // Kehre den aktuellen Zustand um (true ↔ false)
+  state.deathSaves[type][idx] = !state.deathSaves[type][idx];
+
+  // Visuelles Update: CSS-Klassen hinzufügen/entfernen
+  el.classList.toggle('checked', state.deathSaves[type][idx]);
+  el.classList.toggle(type, state.deathSaves[type][idx]);
+  save();
+
+  // Prüfe ob der Charakter stabilisiert wurde oder gestorben ist
+  const successes = state.deathSaves.success.filter(Boolean).length; // Anzahl "true" Werte
+  const fails = state.deathSaves.fail.filter(Boolean).length;
+  if(successes>=3) showToast('🌟 Stabil! Du hast überlebt!');
+  if(fails>=3) showToast('💀 Tot... Neuer Charakter?');
+}
+
+// Zeichnet die Angriffsliste im Kampf-Tab.
+// Für jeden Angriff wird der Trefferbonus automatisch berechnet:
+// Trefferbonus = Attributs-Modifikator + Übungsbonus
+function renderAttacks() {
+  const list = document.getElementById('attack-list');
+  if(!list) return;
+  const lvl = getLevel(), prof = getProfBonus(lvl);
+
+  list.innerHTML = state.attacks.map((a,i)=>{
+    // i = der Index (Position) in der Liste, wird zum Löschen benötigt
+    const attrMod = getMod(state.attrs[a.attr]||10); // Modifikator des Angriffs-Attributs
+    const bonus = attrMod + prof; // Gesamt-Trefferbonus
+
+    return `<div class="attack-item">
+      <div>
+        <div class="attack-name">${a.name}</div>
+        <div style="font-size:11px;color:var(--text-faint);">${a.attr} · ${a.type}</div>
+      </div>
+      <div class="attack-bonus">${fmtMod(bonus)}</div>
+      <div>
+        <div class="attack-dmg">${a.dmg}</div>
+        <button onclick="state.attacks.splice(${i},1);save();renderAttacks();" style="background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:14px;padding:2px;">✕</button>
+      </div>
+    </div>`;
+    // .splice(i, 1) = entferne 1 Element an Position i (löscht diesen Angriff)
+  }).join('');
+}
+
+// Zeichnet die Zustandsanzeige (Buffs/Debuffs).
+// Zustände können per Tippen aktiviert/deaktiviert werden.
+function renderConditions() {
+  const wrap = document.getElementById('condition-wrap');
+  if(!wrap) return;
+
+  wrap.innerHTML = CONDITIONS.map(c=>{
+    const on = state.conditions[c.name]||false; // Ist dieser Zustand aktuell aktiv?
+
+    // CSS-Klasse bestimmt die Farbe: buff=grün, debuff=rot, neutral=blau, off=grau
+    return `<div class="condition-chip ${on?c.type:'off'}"
+      onclick="state.conditions['${c.name}']=!state.conditions['${c.name}'];save();renderConditions();">
+      ${c.name}
+    </div>`;
+  }).join('');
+}
+
+// Berechnet die Zauber-Kampfwerte:
+// Zauberschwelle (Spell Save DC) = 8 + Übungsbonus + Zauberattribut-Modifikator
+// Zauberangriff = Übungsbonus + Zauberattribut-Modifikator
+function calcSpell() {
+  const attr = document.getElementById('spell-attr')?.value||'INT'; // Gewähltes Zauberattribut
+  const lvl = getLevel(), prof = getProfBonus(lvl);
+  const mod = getMod(state.attrs[attr]||10); // Modifikator des gewählten Attributs
+
+  const dc = document.getElementById('spell-dc');
+  const atk = document.getElementById('spell-atk');
+  if(dc) dc.textContent = 8+prof+mod;        // Schwelle: Gegner muss diesen Wert erreichen
+  if(atk) atk.textContent = fmtMod(prof+mod); // Angriffswurf: Wird zum W20 addiert
+}
+
+// Zeichnet den Zauber-Tab: Zauberplätze und Zauberliste.
+function renderSpell() {
+  calcSpell(); // Zuerst die Kampfwerte aktualisieren
+
+  const slots = document.getElementById('spell-slots');
+  if(!slots) return;
+  const lvl = getLevel();
+
+  // Maximale Zauberplätze pro Grad (Standard D&D-Tabelle, Index = Grad)
+  const maxSlots = [0,4,3,3,3,2,1,1,1,1];
+
+  // Zeige nur Zaubergrad-Boxen bis zum halben Level (aufgerundet, mindestens Grad 1)
+  slots.innerHTML = [1,2,3,4,5,6,7,8,9].slice(0,Math.max(1,Math.floor(lvl/2)+1)).map(sl=>{
+    const total = sl<=maxSlots.length?maxSlots[sl]:0; // Maximale Plätze für diesen Grad
+    const used = state.spellSlotsUsed[sl]||0;          // Bereits verbrauchte Plätze
+
+    // Erstelle Punkte (Dots) für jeden Zauberplatz
+    // Verbrauchte Plätze (i < used) bekommen die CSS-Klasse 'used' (gefüllter Punkt)
+    const dots = Array.from({length:total},(_,i)=>
+      `<div class="slot-dot ${i<used?'used':''}"
+        onclick="toggleSlot(${sl},${i})"></div>`
+    ).join('');
+
+    return `<div class="spell-slot-box">
+      <div class="spell-slot-level">GRAD ${sl}</div>
+      <div class="slot-dots">${dots}</div>
+    </div>`;
+  }).join('');
+
+  // Zauberliste zeichnen
+  const sl = document.getElementById('spell-list');
+  if(!sl) return;
+
+  // Zeige Hinweistext wenn noch keine Zauber eingetragen sind
+  if(state.spells.length===0) {
+    sl.innerHTML = `<div style="color:var(--text-faint);font-size:13px;font-style:italic;text-align:center;padding:12px;">Noch keine Zauber hinzugefügt</div>`;
+    return;
+  }
+
+  // Zeichne jeden Zauber als Listeneintrag
+  sl.innerHTML = state.spells.map((sp,i)=>`
+    <div class="inv-item">
+      <div>
+        <div class="inv-name">${sp.name}</div>
+        <div style="font-size:11px;color:var(--text-faint);">Grad ${sp.level} · ${sp.school||'Allgemein'}</div>
+      </div>
+      <button class="inv-del" onclick="state.spells.splice(${i},1);save();renderSpell();">✕</button>
+    </div>`).join('');
+}
+
+// Schaltet einen einzelnen Zauberplatz-Punkt um (verbraucht/frei).
+// Wenn auf Punkt i geklickt wird: alle Punkte bis i = verbraucht.
+function toggleSlot(grad, idx) {
+  const used = state.spellSlotsUsed[grad]||0;
+  // Wenn idx bereits verbraucht → mache nur bis idx-1 verbraucht (= Punkt freigeben)
+  // Wenn idx noch frei → mache bis idx verbraucht (= Punkt verbrauchen)
+  state.spellSlotsUsed[grad] = idx < used ? idx : idx+1;
+  save();
+  renderSpell();
+}
+
+
+// ─── NAVIGATION ──────────────────────────────────────────────────
+
+// Wechselt den sichtbaren Tab (Charakter / Kampf / Skills / Zauber / Inventar).
+// 1. Versteckt alle Sektionen (entfernt 'active'-Klasse)
+// 2. Macht den Nav-Button inaktiv
+// 3. Zeigt nur die gewünschte Sektion an
+function showSection(name) {
+  // querySelectorAll gibt eine Liste ALLER Elemente mit dieser CSS-Klasse zurück
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+
+  // Zeige nur die gewählte Sektion und markiere den Nav-Button
+  document.getElementById('sec-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+}
+
+
+// ─── MODAL (Popup-Fenster zum Hinzufügen von Einträgen) ──────────
+
+// Merkt sich welches Modal gerade offen ist ('attack', 'inv', oder 'spell')
+let modalMode = '';
+
+// Schließt das Modal indem die 'open'-Klasse entfernt wird (CSS versteckt es dann)
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+// Öffnet das Modal zum Hinzufügen eines neuen Angriffs.
+// Das Modal ist universell – wir konfigurieren es hier für Angriffe.
+function openAttackModal() {
+  modalMode = 'attack';
+
+  // Modal-Titel und Eingabefelder für Angriffe konfigurieren
+  document.getElementById('modal-title').textContent = '⚔ Angriff hinzufügen';
+  document.getElementById('modal-in1').placeholder = 'Name (z.B. Langschwert)';
+  document.getElementById('modal-in1').value = '';
+  document.getElementById('modal-in2').style.display = 'block'; // Zweites Feld einblenden
+  document.getElementById('modal-in2').placeholder = 'Schaden (z.B. 1W8+3)';
+  document.getElementById('modal-in2').value = '';
+  document.getElementById('modal-in3').style.display = 'block'; // Drittes Feld einblenden
+  document.getElementById('modal-in3').placeholder = 'Attribut (STR/DEX)';
+  document.getElementById('modal-in3').value = '';
+  document.getElementById('modal-confirm').textContent = 'Hinzufügen';
+  document.getElementById('modal-confirm').onclick = confirmAttack; // Bestätigen-Button verbinden
+
+  document.getElementById('modal').classList.add('open'); // Modal anzeigen
+  setTimeout(()=>document.getElementById('modal-in1').focus(),100); // Tastatur öffnen (nach 100ms)
+}
+
+// Wird aufgerufen wenn im Angriffs-Modal auf "Hinzufügen" geklickt wird.
+// Liest die Eingaben, validiert sie und fügt den Angriff zu state.attacks hinzu.
+function confirmAttack() {
+  const name = document.getElementById('modal-in1').value.trim(); // .trim() entfernt Leerzeichen
+  const dmg = document.getElementById('modal-in2').value.trim();
+  const attr = (document.getElementById('modal-in3').value.trim().toUpperCase().slice(0,3))||'STR';
+  // .toUpperCase() → Großbuchstaben, .slice(0,3) → nur die ersten 3 Zeichen
+
+  if(!name) return; // Abbrechen wenn kein Name eingegeben wurde
+
+  // Prüfe ob das Attribut gültig ist, sonst STR als Standard
+  state.attacks.push({
+    name,
+    dmg: dmg||'1W6', // Fallback wenn kein Schaden eingegeben
+    attr: ['STR','DEX','CON','INT','WIS','CHA'].includes(attr)?attr:'STR',
+    type: 'Nahkampf'
+  });
+  save();
+  renderAttacks();
+  closeModal();
+  showToast('⚔ '+name+' hinzugefügt');
+}
+
+// Öffnet das Modal zum Hinzufügen eines Inventar-Gegenstands.
+function openInvModal() {
+  modalMode = 'inv';
+  document.getElementById('modal-title').textContent = '🎒 Gegenstand hinzufügen';
+  document.getElementById('modal-in1').placeholder = 'Name des Gegenstands';
+  document.getElementById('modal-in1').value = '';
+  document.getElementById('modal-in2').style.display = 'block';
+  document.getElementById('modal-in2').placeholder = 'Menge (Standard: 1)';
+  document.getElementById('modal-in2').value = '';
+  document.getElementById('modal-in3').style.display = 'none'; // Drittes Feld verstecken (nicht gebraucht)
+  document.getElementById('modal-confirm').textContent = 'Hinzufügen';
+  document.getElementById('modal-confirm').onclick = confirmInv;
+  document.getElementById('modal').classList.add('open');
+  setTimeout(()=>document.getElementById('modal-in1').focus(),100);
+}
+
+// Bestätigt das Hinzufügen eines Gegenstands ins Inventar.
+function confirmInv() {
+  const name = document.getElementById('modal-in1').value.trim();
+  const qty = parseInt(document.getElementById('modal-in2').value)||1; // parseInt = Text → Zahl, Fallback: 1
+  if(!name) return;
+  state.inventory.push({name,qty}); // Kurzschreibweise für {name: name, qty: qty}
+  save();
+  renderInventory();
+  closeModal();
+  showToast('🎒 '+name+' hinzugefügt');
+}
+
+// Zeichnet die Inventarliste im Inventar-Tab.
+function renderInventory() {
+  const list = document.getElementById('inv-list');
+  if(!list) return;
+
+  // Zeige Hinweis wenn Inventar leer ist
+  if(state.inventory.length===0) {
+    list.innerHTML = `<div style="color:var(--text-faint);font-size:13px;font-style:italic;text-align:center;padding:12px;">Noch keine Gegenstände</div>`;
+    return;
+  }
+
+  // Zeichne jeden Gegenstand als Zeile mit Name, Menge und Löschen-Button
+  list.innerHTML = state.inventory.map((item,i)=>`
+    <div class="inv-item">
+      <div class="inv-name">${item.name}</div>
+      <div class="inv-qty">×${item.qty}</div>
+      <button class="inv-del" onclick="state.inventory.splice(${i},1);save();renderInventory();">✕</button>
+    </div>`).join('');
+}
+
+// Öffnet das Modal zum Hinzufügen eines Zaubers.
+function openSpellModal() {
+  modalMode = 'spell';
+  document.getElementById('modal-title').textContent = '✨ Zauber hinzufügen';
+  document.getElementById('modal-in1').placeholder = 'Zaubername';
+  document.getElementById('modal-in1').value = '';
+  document.getElementById('modal-in2').style.display = 'block';
+  document.getElementById('modal-in2').placeholder = 'Grad (0-9)';
+  document.getElementById('modal-in2').value = '';
+  document.getElementById('modal-in3').style.display = 'block';
+  document.getElementById('modal-in3').placeholder = 'Schule (z.B. Evokation)';
+  document.getElementById('modal-in3').value = '';
+  document.getElementById('modal-confirm').textContent = 'Hinzufügen';
+  document.getElementById('modal-confirm').onclick = confirmSpell;
+  document.getElementById('modal').classList.add('open');
+  setTimeout(()=>document.getElementById('modal-in1').focus(),100);
+}
+
+// Bestätigt das Hinzufügen eines Zaubers zur Zauberliste.
+function confirmSpell() {
+  const name = document.getElementById('modal-in1').value.trim();
+  const level = parseInt(document.getElementById('modal-in2').value)||0; // Grad 0 = Zaubertrick
+  const school = document.getElementById('modal-in3').value.trim();
+  if(!name) return;
+  state.spells.push({name,level,school});
+  save();
+  renderSpell();
+  closeModal();
+  showToast('✨ '+name+' gelernt');
+}
+
+// Schließt das Modal wenn der Spieler außerhalb des Modal-Fensters tippt (auf den dunklen Hintergrund).
+// e.target = das Element das angeklickt wurde, "this" = das overlay selbst
+// Nur schließen wenn direkt auf den Overlay geklickt wurde, nicht auf das Fenster darin
+document.getElementById('modal').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
+document.getElementById('dice-modal').addEventListener('click', function(e){ if(e.target===this) this.classList.remove('open'); });
+
+
+// ─── INSPIRATION ─────────────────────────────────────────────────
+
+// Schaltet den Inspirations-Status um.
+// Inspiration = D&D-Belohnungsmechanik des Spielleiters (erlaubt Vorteil auf einen Wurf)
+function toggleInspiration() {
+  state.inspiration = !state.inspiration; // Wechsel zwischen true und false
+  save();
+  // Stern-Icon wechseln: gefüllt wenn aktiv, leer wenn inaktiv
+  document.getElementById('insp-icon').textContent = state.inspiration ? '★' : '☆';
+  document.getElementById('insp-btn').style.color = state.inspiration ? 'var(--gold)' : '';
+  showToast(state.inspiration ? '⭐ Inspiration erhalten!' : 'Inspiration ausgegeben');
+}
+
+
+// ─── WÜRFELRECHNER ────────────────────────────────────────────────
+
+// Öffnet das Würfel-Modal
+function openRoller() { document.getElementById('dice-modal').classList.add('open'); }
+
+// Würfelt einen Würfel mit der angegebenen Anzahl Seiten.
+// Math.random() gibt eine Zufallszahl zwischen 0 und 1 zurück.
+// Math.random() * sides → Zahl zwischen 0 und sides
+// Math.floor(...)       → Abrunden zur ganzen Zahl (0 bis sides-1)
+// +1                    → Verschieben auf 1 bis sides
+function rollDice(sides) {
+  const result = Math.floor(Math.random()*sides)+1;
+
+  // Sonderfälle beim W20: 20 = Kritischer Treffer, 1 = Patzer
+  const isCrit = sides===20 && result===20;
+  const isFail = sides===20 && result===1;
+
+  const el = document.getElementById('dice-result');
+
+  // Ergebnis mit passender Farbe und Glüh-Effekt anzeigen
+  el.innerHTML = `
+    <div style="font-family:'Cinzel',serif;font-size:60px;font-weight:700;
+      color:${isCrit?'var(--gold-light)':isFail?'var(--red-light)':'var(--text)'};
+      text-shadow:${isCrit?'0 0 20px rgba(232,184,75,0.6)':isFail?'0 0 20px rgba(231,76,60,0.4)':'none'};
+      animation: fadeIn 0.2s ease;">${result}</div>
+    <div style="font-family:'Cinzel',serif;font-size:12px;color:var(--text-faint);letter-spacing:1px;">
+      W${sides}${isCrit?' — KRITISCH! 🎉':isFail?' — PATZER! 💀':''}
+    </div>`;
+}
+
+
+// ─── TOAST (kleine Benachrichtigungen am unteren Bildschirmrand) ──
+
+// Zeigt kurz eine Meldung an und blendet sie nach 2 Sekunden wieder aus.
+let toastTimer; // Speichert den Timer-ID damit wir ihn abbrechen können
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show'); // 'show'-Klasse macht den Toast sichtbar (CSS-Animation)
+
+  clearTimeout(toastTimer); // Vorherigen Timer abbrechen (falls noch einer läuft)
+  // Nach 2000ms (2 Sekunden) Toast wieder ausblenden
+  toastTimer = setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+
+// ─── INITIALISIERUNG (läuft einmalig beim Start der App) ─────────
+
+// window.onload wird ausgeführt sobald die gesamte HTML-Seite geladen ist.
+// Hier stellen wir den gespeicherten Zustand wieder her.
+window.onload = function() {
+  updateXP();        // Level und Fortschrittsbalken berechnen
+  renderAll();       // Alle UI-Elemente aufbauen
+  renderInventory(); // Inventarliste aufbauen
+
+  // Inspirations-Button-Status wiederherstellen (falls beim letzten Mal aktiv)
+  if(state.inspiration) {
+    document.getElementById('insp-icon').textContent = '★';
+    document.getElementById('insp-btn').style.color = 'var(--gold)';
+  }
+
+  // Todesrettungswurf-Kreise wiederherstellen
+  // Geht durch 'success' und 'fail' und setzt die Kreise entsprechend
+  ['success','fail'].forEach(type=>{
+    document.querySelectorAll(`[data-type="${type}"]`).forEach((el,i)=>{
+      if(state.deathSaves[type]?.[i]) { // ?. = "optional chaining": kein Fehler wenn undefined
+        el.classList.add('checked',type);
+      }
+    });
+  });
+
+  // Event-Listener registrieren:
+  // Wenn XP-Feld geändert wird → updateXP() aufrufen
+  document.getElementById('char-xp').addEventListener('input', updateXP);
+  // Wenn Zauberattribut geändert wird → calcSpell() aufrufen
+  document.getElementById('spell-attr').addEventListener('change', calcSpell);
+};
+</script>
+</body>
+</html>
